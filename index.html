@@ -1515,6 +1515,55 @@
         margin-right: -5%;
         padding: 12px 5%;
       }
+      <!--copyright -->
+        .site-footer {
+      margin-top: auto;
+      padding: 24px 6% 32px;
+      background: var(--sidebar-bg);
+      border-top: 1.5px solid rgba(168, 85, 247, 0.32);
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      transform: translateY(24px);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .site-footer.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .footer-inner-card {
+      background: var(--card-dark);
+      border: 2px solid rgba(168, 85, 247, 0.45);
+      border-radius: 20px;
+      padding: 18px 24px;
+      box-shadow: var(--shadow-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .footer-copy-main {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-light);
+    }
+    .footer-copy-main strong {
+      color: var(--neon-cyan);
+    }
+    .footer-copy-sub {
+      font-size: 0.76rem;
+      color: #a78bfa;
+      margin-top: 4px;
+    }
+    @media (max-width: 768px) {
+      .site-footer {
+        padding: 20px 5% 28px;
+      }
+    }
     }
   </style>
 </head>
@@ -2099,6 +2148,21 @@
 
   <div class="toast-banner" id="toastBanner"></div>
 
+ <!-- PERSISTENT SCROLL-REVEAL COPYRIGHT FOOTER -->
+   <footer class="site-footer" id="siteFooter">
+    <div class="footer-inner-card">
+       <div>
+        <p class="footer-copy-main">
+           &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
+         </p>
+        <p class="footer-copy-sub">
+          All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
+         </p>
+      </div>
+       <span class="platform-badge">ALL RIGHTS RESERVED</span>
+     </div>
+   </footer>
+  
   <!-- LOGIN GATE -->
   <div class="member-auth-gate open" id="loginGateOverlay" role="dialog" aria-modal="true" aria-labelledby="loginGateHeading">
     <div class="member-auth-card">
@@ -3574,6 +3638,37 @@
       updateLocalClock();
       setInterval(updateLocalClock, 1000);
 
+      await fetchCloudPortfolio();
+      setInterval(() => {
+        if (currentSession) fetchCloudPortfolio();
+      }, 12000);
+    };
+    /* ==========================================================================
+       10. LIGHTBOX, CLOCK & 3-LOCATION GPS SYSTEM
+       ========================================================================== */
+    function handleFooterScrollReveal() {
+      const footer = document.getElementById('siteFooter');
+      if (!footer) return;
+      // Appears once the user scrolls down at least 120px
+      if (window.scrollY > 120) {
+        footer.classList.add('visible');
+      } else {
+        footer.classList.remove('visible');
+      }
+    }
+
+    window.onload = async function() {
+      const yearEl = document.getElementById('copyrightYear');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      window.addEventListener('scroll', handleFooterScrollReveal, { passive: true });
+      handleFooterScrollReveal();
+
+      loadPortfolioStorage();
+      renderLocationState();
+      loadSessionStorage();
+      updateLocalClock();
+      setInterval(updateLocalClock, 1000);
       await fetchCloudPortfolio();
       setInterval(() => {
         if (currentSession) fetchCloudPortfolio();
