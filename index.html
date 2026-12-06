@@ -910,7 +910,8 @@
       cursor: zoom-in;
       padding: 0;
     }
-    .blank-picture-slot img {
+    .blank-picture-slot img,
+    .blank-picture-slot video {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -1076,6 +1077,11 @@
       max-height: 72vh;
       transition: transform 0.3s ease;
       cursor: zoom-in;
+    }
+    .lightbox-image-stage video {
+      display: block;
+      max-width: 100%;
+      max-height: 72vh;
     }
     .lightbox-image-stage img.zoomed-in {
       transform: scale(1.75);
@@ -1310,41 +1316,6 @@
     .reply-composer-box input:focus {
       border-color: var(--neon-cyan);
     }
-    .site-footer {
-      width: 100%;
-      margin-top: auto;
-      padding: 28px 6% 36px;
-      opacity: 0;
-      transform: translateY(20px);
-      pointer-events: none;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-    }
-    .site-footer.visible {
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
-    .site-footer .info-display-box {
-      max-width: 720px;
-      margin: 0 auto;
-      text-align: center;
-    }
-    .footer-copy-main {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 1px;
-      color: var(--text-light);
-    }
-    .footer-copy-main strong {
-      color: var(--neon-cyan);
-    }
-    .footer-copy-sub {
-      font-size: 0.76rem;
-      color: #a78bfa;
-      margin: 8px 0 12px;
-      line-height: 1.5;
-    }
     @media (max-width: 920px) {
       .game-detail-layout {
         grid-template-columns: 1fr;
@@ -1374,9 +1345,6 @@
         margin-left: -5%;
         margin-right: -5%;
         padding: 12px 5%;
-      }
-      .site-footer {
-        padding: 22px 5% 30px;
       }
     }
   </style>
@@ -1771,10 +1739,10 @@
           </div>
           <div class="import-bar owner-only">
             <label class="import-file-label">
-              + IMPORT ARTWORK
-              <input type="file" accept="image/*" hidden onchange="importMediaItem('art', event)" />
+              <span id="artImportBtnLabel">+ IMPORT ARTWORK</span>
+              <input type="file" id="artImportFileInput" accept="image/*" hidden onchange="importMediaItem('art', event)" />
             </label>
-            <select id="artTargetCategorySelect" class="sticky-search-input" style="min-width:155px;">
+            <select id="artTargetCategorySelect" class="sticky-search-input" style="min-width:155px;" onchange="updateArtImportAccept()">
               <option value="DIGITAL ART">DIGITAL ART</option>
               <option value="TRADITIONAL ART">TRADITIONAL ART</option>
               <option value="ANIMATION">ANIMATION</option>
@@ -1906,17 +1874,6 @@
           </div>
         </div>
       </section>
-      <footer class="site-footer" id="siteFooter">
-        <div class="info-display-box">
-          <p class="footer-copy-main">
-            &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
-          </p>
-          <p class="footer-copy-sub">
-            All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
-          </p>
-          <span class="platform-badge">ALL RIGHTS RESERVED</span>
-        </div>
-      </footer>
     </div>
   </div>
   <div class="toast-banner" id="toastBanner"></div>
@@ -1978,11 +1935,12 @@
   <!-- LIGHTBOX -->
   <div class="lightbox-modal" id="lightboxModal" onclick="if(event.target===this) closeLightbox()">
     <div class="lightbox-toolbar">
-      <button class="pill-tab" onclick="toggleLightboxZoom()">TOGGLE ZOOM</button>
+      <button class="pill-tab" id="lightboxZoomBtn" onclick="toggleLightboxZoom()">TOGGLE ZOOM</button>
       <button class="btn-danger" onclick="closeLightbox()">CLOSE &times;</button>
     </div>
     <div class="lightbox-image-stage">
       <img id="lightboxImg" alt="Zoomed Preview" onclick="toggleLightboxZoom()" />
+      <video id="lightboxVideo" controls style="display:none;"></video>
     </div>
     <p class="lightbox-caption" id="lightboxCaption"></p>
   </div>
@@ -2030,6 +1988,110 @@
         reader.readAsDataURL(file);
       });
     }
+
+    /* ==========================================================================
+       ANIMATION VIDEO STORAGE & 15-MINUTE LIMIT VALIDATOR (INDEXEDDB)
+       ========================================================================== */
+    const MAX_ANIMATION_VIDEO_SECONDS = 15 * 60; // 15 minutes maximum
+    const resolvedVideoUrls = {};
+
+    function openVideoDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('nerozki_video_db', 1);
+        req.onupgradeneeded = function(e) {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('videos')) {
+            db.createObjectStore('videos');
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveVideoBlobToDB(videoId, blob) {
+      const db = await openVideoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction('videos', 'readwrite');
+        tx.objectStore('videos').put(blob, videoId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getVideoUrlFromDB(videoId) {
+      if (resolvedVideoUrls[videoId]) return resolvedVideoUrls[videoId];
+      try {
+        const db = await openVideoDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction('videos', 'readonly');
+          const req = tx.objectStore('videos').get(videoId);
+          req.onsuccess = () => {
+            if (req.result) {
+              const url = URL.createObjectURL(req.result);
+              resolvedVideoUrls[videoId] = url;
+              resolve(url);
+            } else {
+              resolve('');
+            }
+          };
+          req.onerror = () => resolve('');
+        });
+      } catch (err) {
+        return '';
+      }
+    }
+
+    async function hydrateAnimationVideos() {
+      const animList = artItems['ANIMATION'] || [];
+      for (const item of animList) {
+        if (item.mediaType === 'video' && item.videoId && !resolvedVideoUrls[item.videoId]) {
+          await getVideoUrlFromDB(item.videoId);
+        }
+      }
+    }
+
+    function processVideoFile(file) {
+      return new Promise((resolve, reject) => {
+        const tempUrl = URL.createObjectURL(file);
+        const probeVideo = document.createElement('video');
+        probeVideo.preload = 'metadata';
+        probeVideo.onloadedmetadata = async function() {
+          const duration = probeVideo.duration;
+          URL.revokeObjectURL(tempUrl);
+          if (duration > MAX_ANIMATION_VIDEO_SECONDS) {
+            reject(new Error('VIDEO EXCEEDS 15 MINUTES MAXIMUM'));
+            return;
+          }
+          try {
+            const videoId = 'anim_vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+            await saveVideoBlobToDB(videoId, file);
+            resolvedVideoUrls[videoId] = URL.createObjectURL(file);
+            resolve({ videoId, duration });
+          } catch (err) {
+            reject(new Error('VIDEO STORAGE ERROR'));
+          }
+        };
+        probeVideo.onerror = function() {
+          URL.revokeObjectURL(tempUrl);
+          reject(new Error('INVALID VIDEO FILE'));
+        };
+        probeVideo.src = tempUrl;
+      });
+    }
+
+    function updateArtImportAccept() {
+      const targetSelect = document.getElementById('artTargetCategorySelect');
+      const fileInput = document.getElementById('artImportFileInput');
+      const btnLabel = document.getElementById('artImportBtnLabel');
+      if (!targetSelect || !fileInput) return;
+      const isAnim = targetSelect.value === 'ANIMATION';
+      fileInput.accept = isAnim ? 'image/*,video/*' : 'image/*';
+      if (btnLabel) {
+        btnLabel.textContent = isAnim ? '+ IMPORT ANIMATION (IMG / VIDEO MAX 15M)' : '+ IMPORT ARTWORK';
+      }
+    }
+
     /* ==========================================================================
        1. ROLE-BASED ACCESS CONTROL & PORTFOLIO DATA STORES
        ========================================================================== */
@@ -2189,7 +2251,7 @@
         locationState
       };
     }
-    function applyPortfolioSnapshot(parsed) {
+    async function applyPortfolioSnapshot(parsed) {
       if (!parsed || typeof parsed !== 'object') return;
       if (typeof parsed.personalAvatarSrc === 'string') {
         personalAvatarSrc = parsed.personalAvatarSrc;
@@ -2211,7 +2273,10 @@
         }
       }
       if (Array.isArray(parsed.contactAccounts)) contactAccounts = parsed.contactAccounts;
-      if (parsed.artItems) artItems = parsed.artItems;
+      if (parsed.artItems) {
+        artItems = parsed.artItems;
+        await hydrateAnimationVideos();
+      }
       if (parsed.galleryItems) galleryItems = parsed.galleryItems;
       if (parsed.gameAccounts) {
         gameAccounts = parsed.gameAccounts;
@@ -2279,18 +2344,18 @@
         if (!res.ok) return;
         const cloudData = await res.json();
         if (cloudData) {
-          applyPortfolioSnapshot(cloudData);
+          await applyPortfolioSnapshot(cloudData);
           try {
             localStorage.setItem('nerozki_portfolio_state_v1', JSON.stringify(cloudData));
           } catch (e) {}
         }
       } catch (err) {}
     }
-    function loadPortfolioStorage() {
+    async function loadPortfolioStorage() {
       try {
         const raw = localStorage.getItem('nerozki_portfolio_state_v1');
         if (!raw) return;
-        applyPortfolioSnapshot(JSON.parse(raw));
+        await applyPortfolioSnapshot(JSON.parse(raw));
       } catch (err) {}
     }
     /* ==========================================================================
@@ -2604,20 +2669,26 @@
       const grid = document.getElementById(isArt ? 'artGrid' : 'galleryGrid');
       const ownerMode = isOwner();
       grid.innerHTML = items.map(item => {
-        const slotClickAction = item.src
-          ? `showLightbox('${item.src}', '${item.title.replace(/'/g, "\\'")}')`
+        const isVideo = isArt && item.category === 'ANIMATION' && item.mediaType === 'video';
+        const resolvedSrc = isVideo ? (resolvedVideoUrls[item.videoId] || '') : item.src;
+        const hasMedia = Boolean(resolvedSrc);
+        const slotClickAction = hasMedia
+          ? (isVideo ? '' : `showLightbox('${resolvedSrc}', '${item.title.replace(/'/g, "\\'")}')`)
           : (ownerMode ? `triggerSlotUpload('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})` : '');
-        const emptySlotClass = !item.src && !ownerMode ? 'visitor-empty-slot' : '';
+        const emptySlotClass = !hasMedia && !ownerMode ? 'visitor-empty-slot' : '';
+        const isAnimCat = isArt && item.category === 'ANIMATION';
         return `
         <div class="media-card">
-          <div class="blank-picture-slot ${item.src ? 'has-image' : ''} ${emptySlotClass}"
-               onclick="${slotClickAction}">
-            ${item.src
-              ? `<img src="${item.src}" alt="${item.title}" /><span class="zoom-pill">ZOOM</span>`
+          <div class="blank-picture-slot ${hasMedia ? 'has-image' : ''} ${emptySlotClass}"
+               ${slotClickAction ? `onclick="${slotClickAction}"` : ''}>
+            ${hasMedia
+              ? (isVideo
+                  ? `<video src="${resolvedSrc}" controls playsinline preload="metadata"></video>`
+                  : `<img src="${resolvedSrc}" alt="${item.title}" /><span class="zoom-pill">ZOOM</span>`)
               : (ownerMode
                   ? `<span style="font-size:1.8rem; color:var(--accent-lavender);">+</span>
-                     <span style="font-family:'Orbitron',sans-serif; font-size:0.72rem; color:#c4b5fd; margin-top:6px;">CLICK TO IMPORT IMAGE</span>`
-                  : `<span style="font-family:'Orbitron',sans-serif; font-size:0.72rem; color:#7e22ce;">NO IMAGE UPLOADED YET</span>`
+                     <span style="font-family:'Orbitron',sans-serif; font-size:0.72rem; color:#c4b5fd; margin-top:6px;">${isAnimCat ? 'CLICK TO IMPORT VIDEO / IMAGE' : 'CLICK TO IMPORT IMAGE'}</span>`
+                  : `<span style="font-family:'Orbitron',sans-serif; font-size:0.72rem; color:#7e22ce;">${isAnimCat ? 'NO ANIMATION UPLOADED YET' : 'NO IMAGE UPLOADED YET'}</span>`
                 )
             }
           </div>
@@ -2625,11 +2696,18 @@
             <p><span>CATEGORY:</span>${item.category}</p>
             <p><span>TITLE:</span>${item.title}</p>
             <p><span>DATE:</span>${item.date}</p>
+            ${isVideo && hasMedia
+              ? `<button class="pill-tab" style="padding:5px 10px; font-size:0.66rem; width:100%; margin-top:6px;"
+                         onclick="showLightbox('${resolvedSrc}', '${item.title.replace(/'/g, "\\'")}', true)">
+                   EXPAND VIDEO
+                 </button>`
+              : ''
+            }
             ${ownerMode
               ? `<div style="display:flex; gap:6px; margin-top:8px;">
                    <button class="pill-tab" style="padding:6px 10px; font-size:0.68rem; flex:1;"
                            onclick="triggerSlotUpload('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
-                     ${item.src ? 'REPLACE' : 'UPLOAD'}
+                     ${hasMedia ? 'REPLACE' : 'UPLOAD'}
                    </button>
                    <button class="btn-danger" style="padding:6px 10px; font-size:0.68rem;"
                            onclick="deleteMediaItem('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
@@ -2645,15 +2723,33 @@
     }
     function triggerSlotUpload(type, category, index) {
       if (!requireOwnerPermission()) return;
+      const isAnim = type === 'art' && category === 'ANIMATION';
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = 'image/*';
+      input.accept = isAnim ? 'image/*,video/*' : 'image/*';
       input.onchange = async function(e) {
         const file = e.target.files[0];
         if (!file) return;
+        if (isAnim && file.type.startsWith('video/')) {
+          try {
+            showToast('CHECKING VIDEO DURATION...');
+            const { videoId } = await processVideoFile(file);
+            artItems[category][index].src = '';
+            artItems[category][index].mediaType = 'video';
+            artItems[category][index].videoId = videoId;
+            renderMediaGrid(type);
+            await savePortfolioStorage();
+            showToast('ANIMATION VIDEO UPLOADED!');
+          } catch (err) {
+            showToast(err.message || 'VIDEO UPLOAD FAILED');
+          }
+          return;
+        }
         const compressedSrc = await compressImageFile(file);
         if (type === 'art') {
           artItems[category][index].src = compressedSrc;
+          artItems[category][index].mediaType = 'image';
+          delete artItems[category][index].videoId;
         } else {
           galleryItems[category][index].src = compressedSrc;
         }
@@ -2684,6 +2780,25 @@
       const targetCategory = targetSelect ? targetSelect.value : (isArt ? 'DIGITAL ART' : 'ME');
       const title = titleInput.value.trim() || file.name.replace(/\.[^/.]+$/, '');
       const date = dateInput.value || new Date().toISOString().slice(0, 10);
+
+      if (isArt && targetCategory === 'ANIMATION' && file.type.startsWith('video/')) {
+        try {
+          showToast('CHECKING VIDEO DURATION...');
+          const { videoId } = await processVideoFile(file);
+          if (!Array.isArray(artItems[targetCategory])) artItems[targetCategory] = [];
+          artItems[targetCategory].unshift({ title, date, src: '', mediaType: 'video', videoId });
+          titleInput.value = '';
+          event.target.value = '';
+          renderMediaGrid(type);
+          await savePortfolioStorage();
+          showToast('VIDEO IMPORTED TO ANIMATION');
+        } catch (err) {
+          event.target.value = '';
+          showToast(err.message || 'VIDEO IMPORT FAILED');
+        }
+        return;
+      }
+
       const compressedSrc = await compressImageFile(file);
       const newEntry = { title, date, src: compressedSrc };
       if (isArt) {
@@ -2704,6 +2819,7 @@
       document.getElementById('activeArtCatLabel').textContent = cat;
       const targetSelect = document.getElementById('artTargetCategorySelect');
       if (targetSelect && cat !== 'ALL ART') targetSelect.value = cat;
+      updateArtImportAccept();
       document.querySelectorAll('#artCategoryBar .pill-tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       renderMediaGrid('art');
@@ -3090,15 +3206,35 @@
       const y = target.getBoundingClientRect().top + window.pageYOffset - 96;
       window.scrollTo({ top: y, behavior: 'smooth' });
     }
-    function showLightbox(src, caption) {
+    function showLightbox(src, caption, isVideo = false) {
       const modal = document.getElementById('lightboxModal');
       const img = document.getElementById('lightboxImg');
-      img.src = src;
-      img.classList.remove('zoomed-in');
+      const video = document.getElementById('lightboxVideo');
+      const zoomBtn = document.getElementById('lightboxZoomBtn');
+      if (isVideo) {
+        img.style.display = 'none';
+        img.src = '';
+        video.style.display = 'block';
+        video.src = src;
+        if (zoomBtn) zoomBtn.style.display = 'none';
+      } else {
+        video.pause();
+        video.style.display = 'none';
+        video.src = '';
+        img.style.display = 'block';
+        img.src = src;
+        img.classList.remove('zoomed-in');
+        if (zoomBtn) zoomBtn.style.display = '';
+      }
       document.getElementById('lightboxCaption').textContent = caption || '';
       modal.classList.add('open');
     }
     function closeLightbox() {
+      const video = document.getElementById('lightboxVideo');
+      if (video) {
+        video.pause();
+        video.src = '';
+      }
       document.getElementById('lightboxModal').classList.remove('open');
     }
     function toggleLightboxZoom() {
@@ -3234,23 +3370,11 @@
         setGpsStatus(liveGpsState.hasLiveFix ? 'LIVE PHONE GPS CONNECTED' : 'OWNER GPS PIN', false);
       }
     }
-    function handleFooterScrollReveal() {
-      const footer = document.getElementById('siteFooter');
-      if (!footer) return;
-      if (window.scrollY > 120) {
-        footer.classList.add('visible');
-      } else {
-        footer.classList.remove('visible');
-      }
-    }
     window.onload = async function() {
-      const yearEl = document.getElementById('copyrightYear');
-      if (yearEl) yearEl.textContent = new Date().getFullYear();
-      window.addEventListener('scroll', handleFooterScrollReveal, { passive: true });
-      handleFooterScrollReveal();
-      loadPortfolioStorage();
+      await loadPortfolioStorage();
       renderLocationState();
       loadSessionStorage();
+      updateArtImportAccept();
       updateLocalClock();
       setInterval(updateLocalClock, 1000);
       await fetchCloudPortfolio();
