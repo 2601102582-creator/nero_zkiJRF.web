@@ -1515,8 +1515,9 @@
         margin-right: -5%;
         padding: 12px 5%;
       }
-      <!--copyright -->
-        .site-footer {
+<!--copyright -->
+    .site-footer {
+      width: 100%;
       margin-top: auto;
       padding: 24px 6% 32px;
       background: var(--sidebar-bg);
@@ -1533,16 +1534,19 @@
       pointer-events: auto;
     }
     .footer-inner-card {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
       background: var(--card-dark);
       border: 2px solid rgba(168, 85, 247, 0.45);
       border-radius: 20px;
-      padding: 18px 24px;
+      padding: 20px 24px;
       box-shadow: var(--shadow-elevated);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 14px;
+      justify-content: center;
+      text-align: center;
     }
     .footer-copy-main {
       font-family: 'Orbitron', sans-serif;
@@ -1557,7 +1561,8 @@
     .footer-copy-sub {
       font-size: 0.76rem;
       color: #a78bfa;
-      margin-top: 4px;
+      margin-top: 6px;
+      line-height: 1.5;
     }
     @media (max-width: 768px) {
       .site-footer {
@@ -2149,19 +2154,17 @@
   <div class="toast-banner" id="toastBanner"></div>
 
  <!-- PERSISTENT SCROLL-REVEAL COPYRIGHT FOOTER -->
-   <footer class="site-footer" id="siteFooter">
+<footer class="site-footer" id="siteFooter">
     <div class="footer-inner-card">
-       <div>
-        <p class="footer-copy-main">
-           &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
-         </p>
-        <p class="footer-copy-sub">
-          All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
-         </p>
-      </div>
-       <span class="platform-badge">ALL RIGHTS RESERVED</span>
+      <p class="footer-copy-main">
+         &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
+       </p>
+      <p class="footer-copy-sub">
+        All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
+      </p>
+      <span class="platform-badge" style="margin-top: 10px;">ALL RIGHTS RESERVED</span>
      </div>
-   </footer>
+  </footer>
   
   <!-- LOGIN GATE -->
   <div class="member-auth-gate open" id="loginGateOverlay" role="dialog" aria-modal="true" aria-labelledby="loginGateHeading">
@@ -3644,12 +3647,11 @@
       }, 12000);
     };
     /* ==========================================================================
-       10. LIGHTBOX, CLOCK & 3-LOCATION GPS SYSTEM
+       10. handlefooter
        ========================================================================== */
-    function handleFooterScrollReveal() {
+  function handleFooterScrollReveal() {
       const footer = document.getElementById('siteFooter');
       if (!footer) return;
-      // Appears once the user scrolls down at least 120px
       if (window.scrollY > 120) {
         footer.classList.add('visible');
       } else {
