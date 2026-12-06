@@ -1516,16 +1516,13 @@
         padding: 12px 5%;
       }
 <!--copyright -->
-.site-footer {
+   .site-footer {
       margin-left: var(--sidebar-width);
       width: calc(100% - var(--sidebar-width));
-      padding: 24px 6% 34px;
-      background: var(--sidebar-bg);
-      border-top: 1.5px solid rgba(168, 85, 247, 0.32);
-      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.75);
+      padding: 28px 6% 36px;
       box-sizing: border-box;
       opacity: 0;
-      transform: translateY(24px);
+      transform: translateY(20px);
       pointer-events: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
@@ -1536,40 +1533,38 @@
     }
     .footer-inner-card {
       width: 100%;
-      max-width: 780px;
+      max-width: 720px;
       margin: 0 auto;
       background: var(--card-dark);
       border: 2px solid var(--accent-lavender);
       border-radius: 20px;
       padding: 22px 26px;
-      box-shadow: var(--shadow-elevated), 0 0 18px rgba(168, 85, 247, 0.22);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      box-shadow: var(--shadow-elevated), 0 0 18px rgba(168, 85, 247, 0.25);
       text-align: center;
     }
     .footer-copy-main {
       font-family: 'Orbitron', sans-serif;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 800;
       letter-spacing: 1px;
       color: var(--text-light);
+      margin: 0;
     }
     .footer-copy-main strong {
       color: var(--neon-cyan);
     }
     .footer-copy-sub {
+      font-family: 'Poppins', sans-serif;
       font-size: 0.76rem;
       color: #a78bfa;
-      margin-top: 6px;
+      margin: 8px 0 12px;
       line-height: 1.5;
     }
     @media (max-width: 768px) {
       .site-footer {
         margin-left: 0;
         width: 100%;
-        padding: 20px 5% 28px;
+        padding: 22px 5% 30px;
       }
     }
     }
@@ -2156,18 +2151,21 @@
 
   <div class="toast-banner" id="toastBanner"></div>
 
-<!-- CENTERED SCROLL-REVEAL COPYRIGHT BOX -->
-  <footer class="site-footer" id="siteFooter">
-    <div class="footer-inner-card">
-      <p class="footer-copy-main">
-        &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
-      </p>
-      <p class="footer-copy-sub">
-        All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
-      </p>
-      <span class="platform-badge" style="margin-top: 10px;">ALL RIGHTS RESERVED</span>
+<!-- COPYRIGHT FOOTER -->
+      <footer class="site-footer" id="siteFooter">
+        <div class="footer-inner-card">
+          <p class="footer-copy-main">
+            &copy; <span id="copyrightYear">2026</span> <strong>NERO'ZKI</strong> &bull; GLIZYLL MHAY JAMIRO NAMOCATCAT
+          </p>
+          <p class="footer-copy-sub">
+            All Rights Reserved. Original artworks, characters, and gallery media may not be reproduced without permission.
+          </p>
+          <span class="platform-badge">ALL RIGHTS RESERVED</span>
+        </div>
+      </footer>
+
     </div>
-  </footer>
+  </div>
   
   <!-- LOGIN GATE -->
   <div class="member-auth-gate open" id="loginGateOverlay" role="dialog" aria-modal="true" aria-labelledby="loginGateHeading">
