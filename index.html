@@ -3399,26 +3399,39 @@
         setGpsStatus(liveGpsState.hasLiveFix ? 'LIVE PHONE GPS CONNECTED' : 'OWNER GPS PIN', false);
       }
     }
-    /* ==========================================================================
+/* ==========================================================================
        11. SCROLL-TRIGGERED COPYRIGHT BOX VISIBILITY
-       ========================================================================== */
-    function initCopyrightBox() {
-      const yearEl = document.getElementById('copyrightYear');
+  ========================================================================== */
+    function updateCopyrightVisibility() {
       const boxEl = document.getElementById('copyrightBox');
-      if (yearEl) yearEl.textContent = new Date().getFullYear();
       if (!boxEl) return;
 
-      const toggleCopyrightVisibility = () => {
-        if (window.scrollY > 120) {
-          boxEl.classList.add('visible');
-        } else {
-          boxEl.classList.remove('visible');
-        }
-      };
+      const docHeight = document.documentElement.scrollHeight;
+      const winHeight = window.innerHeight;
+      const isShortPage = docHeight <= winHeight + 120;
 
-      window.addEventListener('scroll', toggleCopyrightVisibility, { passive: true });
-      toggleCopyrightVisibility();
+      if (window.scrollY > 80 || isShortPage) {
+        boxEl.classList.add('visible');
+      } else {
+        boxEl.classList.remove('visible');
+      }
     }
+
+    function initCopyrightBox() {
+      const yearEl = document.getElementById('copyrightYear');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      window.addEventListener('scroll', updateCopyrightVisibility, { passive: true });
+      window.addEventListener('resize', updateCopyrightVisibility, { passive: true });
+      updateCopyrightVisibility();
+    }
+
+    const _originalOpenPage = openPage;
+    openPage = function(pageId, triggerBtn) {
+      _originalOpenPage(pageId, triggerBtn);
+      setTimeout(updateCopyrightVisibility, 50);
+    };
+
     window.onload = async function() {
       initCopyrightBox();
       await loadPortfolioStorage();
@@ -3427,7 +3440,9 @@
       updateArtImportAccept();
       updateLocalClock();
       setInterval(updateLocalClock, 1000);
+      updateCopyrightVisibility();
       await fetchCloudPortfolio();
+      updateCopyrightVisibility();
       setInterval(() => {
         if (currentSession) fetchCloudPortfolio();
       }, 12000);
