@@ -292,7 +292,7 @@
     .page-view {
       display: none;
       min-height: 100vh;
-      padding: 36px 6% 50px;
+      padding: 36px 6% 74px;
       animation: fadeViewIn 0.3s ease;
     }
     .page-view.active {
@@ -1316,6 +1316,36 @@
     .reply-composer-box input:focus {
       border-color: var(--neon-cyan);
     }
+    /* BOXED SCROLL-TRIGGERED COPYRIGHT FOOTER */
+    .copyright-box {
+      position: fixed;
+      bottom: 16px;
+      left: calc(50% + (var(--sidebar-width) / 2));
+      transform: translateX(-50%) translateY(100px);
+      background: var(--card-dark);
+      color: #e9d5ff;
+      border: 1.5px solid var(--accent-lavender);
+      border-radius: 14px;
+      padding: 9px 20px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85), 0 0 16px rgba(168, 85, 247, 0.35);
+      z-index: 420;
+      opacity: 0;
+      visibility: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .copyright-box.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      visibility: visible;
+    }
+    .copyright-box span {
+      color: var(--neon-cyan);
+    }
     @media (max-width: 920px) {
       .game-detail-layout {
         grid-template-columns: 1fr;
@@ -1338,13 +1368,18 @@
       }
       .page-view {
         min-height: calc(100vh - 58px);
-        padding: 24px 5% 42px;
+        padding: 24px 5% 68px;
       }
       .sticky-controls-dock {
         top: 56px;
         margin-left: -5%;
         margin-right: -5%;
         padding: 12px 5%;
+      }
+      .copyright-box {
+        left: 50%;
+        font-size: 0.64rem;
+        padding: 8px 14px;
       }
     }
   </style>
@@ -1876,6 +1911,10 @@
       </section>
     </div>
   </div>
+  <!-- BOXED SCROLL-TRIGGERED COPYRIGHT FOOTER -->
+  <footer id="copyrightBox" class="copyright-box">
+    &copy; <span id="copyrightYear"></span> <span>NERO'ZKI</span>. All Rights Reserved.
+  </footer>
   <div class="toast-banner" id="toastBanner"></div>
   <!-- LOGIN GATE -->
   <div class="member-auth-gate open" id="loginGateOverlay" role="dialog" aria-modal="true" aria-labelledby="loginGateHeading">
@@ -1988,13 +2027,11 @@
         reader.readAsDataURL(file);
       });
     }
-
     /* ==========================================================================
        ANIMATION VIDEO STORAGE & 15-MINUTE LIMIT VALIDATOR (INDEXEDDB)
        ========================================================================== */
     const MAX_ANIMATION_VIDEO_SECONDS = 15 * 60; // 15 minutes maximum
     const resolvedVideoUrls = {};
-
     function openVideoDB() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open('nerozki_video_db', 1);
@@ -2008,7 +2045,6 @@
         req.onerror = () => reject(req.error);
       });
     }
-
     async function saveVideoBlobToDB(videoId, blob) {
       const db = await openVideoDB();
       return new Promise((resolve, reject) => {
@@ -2018,7 +2054,6 @@
         tx.onerror = () => reject(tx.error);
       });
     }
-
     async function getVideoUrlFromDB(videoId) {
       if (resolvedVideoUrls[videoId]) return resolvedVideoUrls[videoId];
       try {
@@ -2041,7 +2076,6 @@
         return '';
       }
     }
-
     async function hydrateAnimationVideos() {
       const animList = artItems['ANIMATION'] || [];
       for (const item of animList) {
@@ -2050,7 +2084,6 @@
         }
       }
     }
-
     function processVideoFile(file) {
       return new Promise((resolve, reject) => {
         const tempUrl = URL.createObjectURL(file);
@@ -2079,7 +2112,6 @@
         probeVideo.src = tempUrl;
       });
     }
-
     function updateArtImportAccept() {
       const targetSelect = document.getElementById('artTargetCategorySelect');
       const fileInput = document.getElementById('artImportFileInput');
@@ -2091,7 +2123,6 @@
         btnLabel.textContent = isAnim ? '+ IMPORT ANIMATION (IMG / VIDEO MAX 15M)' : '+ IMPORT ARTWORK';
       }
     }
-
     /* ==========================================================================
        1. ROLE-BASED ACCESS CONTROL & PORTFOLIO DATA STORES
        ========================================================================== */
@@ -2673,8 +2704,8 @@
         const resolvedSrc = isVideo ? (resolvedVideoUrls[item.videoId] || '') : item.src;
         const hasMedia = Boolean(resolvedSrc);
         const slotClickAction = hasMedia
-          ? (isVideo ? '' : `showLightbox('${resolvedSrc}', '${item.title.replace(/'/g, "\\'")}')`)
-          : (ownerMode ? `triggerSlotUpload('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})` : '');
+          ? (isVideo ? '' : `showLightbox('${resolvedSrc}','${item.title.replace(/'/g, "\\'")}')`)
+          : (ownerMode ? `triggerSlotUpload('${type}','${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})` : '');
         const emptySlotClass = !hasMedia && !ownerMode ? 'visitor-empty-slot' : '';
         const isAnimCat = isArt && item.category === 'ANIMATION';
         return `
@@ -2698,7 +2729,7 @@
             <p><span>DATE:</span>${item.date}</p>
             ${isVideo && hasMedia
               ? `<button class="pill-tab" style="padding:5px 10px; font-size:0.66rem; width:100%; margin-top:6px;"
-                         onclick="showLightbox('${resolvedSrc}', '${item.title.replace(/'/g, "\\'")}', true)">
+                         onclick="showLightbox('${resolvedSrc}','${item.title.replace(/'/g, "\\'")}', true)">
                    EXPAND VIDEO
                  </button>`
               : ''
@@ -2706,11 +2737,11 @@
             ${ownerMode
               ? `<div style="display:flex; gap:6px; margin-top:8px;">
                    <button class="pill-tab" style="padding:6px 10px; font-size:0.68rem; flex:1;"
-                           onclick="triggerSlotUpload('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
+                           onclick="triggerSlotUpload('${type}','${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
                      ${hasMedia ? 'REPLACE' : 'UPLOAD'}
                    </button>
                    <button class="btn-danger" style="padding:6px 10px; font-size:0.68rem;"
-                           onclick="deleteMediaItem('${type}', '${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
+                           onclick="deleteMediaItem('${type}','${item.category.replace(/'/g, "\\'")}', ${item.indexInCat})">
                      &times;
                    </button>
                  </div>`
@@ -2780,7 +2811,6 @@
       const targetCategory = targetSelect ? targetSelect.value : (isArt ? 'DIGITAL ART' : 'ME');
       const title = titleInput.value.trim() || file.name.replace(/\.[^/.]+$/, '');
       const date = dateInput.value || new Date().toISOString().slice(0, 10);
-
       if (isArt && targetCategory === 'ANIMATION' && file.type.startsWith('video/')) {
         try {
           showToast('CHECKING VIDEO DURATION...');
@@ -2798,7 +2828,6 @@
         }
         return;
       }
-
       const compressedSrc = await compressImageFile(file);
       const newEntry = { title, date, src: compressedSrc };
       if (isArt) {
@@ -2841,7 +2870,7 @@
       const container = document.getElementById('gameDetailContainer');
       const ownerMode = isOwner();
       const boxClick = game.imageSrc
-        ? `showLightbox('${game.imageSrc}', '${game.name}')`
+        ? `showLightbox('${game.imageSrc}','${game.name}')`
         : (ownerMode ? `uploadGameScreenshot()` : '');
       container.innerHTML = `
         <div class="game-image-box ${game.imageSrc ? 'has-image' : ''} ${!game.imageSrc && !ownerMode ? 'visitor-empty-slot' : ''}"
@@ -2899,7 +2928,7 @@
       }
       grid.innerHTML = game.album.map((item, idx) => {
         const slotClickAction = item.src
-          ? `showLightbox('${item.src}', '${item.title.replace(/'/g, "\\'")}')`
+          ? `showLightbox('${item.src}','${item.title.replace(/'/g, "\\'")}')`
           : (ownerMode ? `triggerGameAlbumSlotUpload(${idx})` : '');
         const emptySlotClass = !item.src && !ownerMode ? 'visitor-empty-slot' : '';
         return `
@@ -3370,7 +3399,28 @@
         setGpsStatus(liveGpsState.hasLiveFix ? 'LIVE PHONE GPS CONNECTED' : 'OWNER GPS PIN', false);
       }
     }
+    /* ==========================================================================
+       11. SCROLL-TRIGGERED COPYRIGHT BOX VISIBILITY
+       ========================================================================== */
+    function initCopyrightBox() {
+      const yearEl = document.getElementById('copyrightYear');
+      const boxEl = document.getElementById('copyrightBox');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+      if (!boxEl) return;
+
+      const toggleCopyrightVisibility = () => {
+        if (window.scrollY > 120) {
+          boxEl.classList.add('visible');
+        } else {
+          boxEl.classList.remove('visible');
+        }
+      };
+
+      window.addEventListener('scroll', toggleCopyrightVisibility, { passive: true });
+      toggleCopyrightVisibility();
+    }
     window.onload = async function() {
+      initCopyrightBox();
       await loadPortfolioStorage();
       renderLocationState();
       loadSessionStorage();
